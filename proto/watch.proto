@@ -1,0 +1,81 @@
+// Source: https://github.com/Axway/agent-sdk/blob/main/proto/watch.proto
+//
+// NOTE: The original imports "apicentral.proto" for the ResourceInstance type.
+// For this Node.js client we don't compile with protoc — proto-loader loads
+// the file dynamically and cannot resolve a custom import at runtime unless the
+// file is present.  We inline ResourceInstance here using google.protobuf.Struct
+// for its nested objects, which is fully wire-compatible for our read-only use
+// case (we only need to receive and inspect the payload, not send it).
+
+syntax = "proto3";
+
+package central.events.v1;
+
+import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
+
+option go_package = "pkg/watchmanager/proto";
+
+// watch — the gRPC service exposed by Amplify Central
+service watch {
+  rpc subscribe(stream Request) returns (stream Event) {}
+}
+
+enum RequestType {
+  TOKEN_REFRESH = 0;
+  AGENT_STATUS  = 1;
+}
+
+message AgentStatus {
+  string state   = 1;
+  string message = 2;
+}
+
+// Request — sent by client to subscribe or refresh token.
+// CRITICAL: The token field must be populated — the server uses it to
+// authenticate the stream and identify the watch topic subscription.
+message Request {
+  string selfLink              = 1;
+  string token                 = 2;
+  optional RequestType requestType = 3;
+  AgentStatus agentStatus      = 4;
+}
+
+// Event — streamed from server to client for every matching resource change.
+message Event {
+  string id            = 1;
+  string time          = 2;
+  string version       = 3;
+  string product       = 4;
+  string correlationId = 5;
+  Organization organization = 6;
+
+  enum Type {
+    CREATED            = 0;
+    UPDATED            = 1;
+    DELETED            = 2;
+    SUBRESOURCEUPDATED = 3;
+    TRIGGERACTION      = 4;
+  }
+  Type type = 7;
+
+  // Raw bytes of the resource payload.
+  // The server sends this as a serialized protobuf ResourceInstance from
+  // apicentral.proto — we receive it as bytes and decode via REST if needed,
+  // or parse the embedded JSON fields directly.
+  bytes payload = 8;
+  EventMeta metadata       = 9;
+}
+
+message EventMeta {
+  string watchTopicID       = 1;
+  string watchTopicSelfLink = 2;
+  int64  sequenceID         = 3;
+  string subresource        = 4;
+  optional google.protobuf.Any actionDetails = 5;
+}
+
+message Organization {
+  string id = 1;
+}
+

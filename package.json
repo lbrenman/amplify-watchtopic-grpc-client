@@ -1,0 +1,18 @@
+{
+  "name": "amplify-watch-grpc-client",
+  "version": "3.0.0",
+  "description": "Node.js gRPC client for Amplify Central Watch Topics",
+  "main": "src/watchClient.js",
+  "scripts": {
+    "start":    "node src/watchClient.js",
+    "dev":      "node --watch src/watchClient.js",
+    "debug":    "DEBUG=true node src/watchClient.js",
+    "diagnose": "node src/diagnose.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js":    "^1.10.0",
+    "@grpc/proto-loader": "^0.7.0",
+    "dotenv":           "^16.0.0",
+    "google-proto-files": "^4.0.0"
+  }
+}
